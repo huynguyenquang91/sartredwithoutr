@@ -164,6 +164,30 @@
         @media (prefers-reduced-motion: reduce) {
             .ambient-void, [class*="animate-"] { animation: none !important; }
         }
+
+        /* Form nhập liệu: iOS cần user-select text mới gõ được */
+        input, textarea { -webkit-user-select: text; user-select: text; }
+        .rv-input {
+            width: 100%;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 0.5rem;
+            padding: 0.6rem 0.75rem;
+            color: #e6e1d6;
+            font-size: 16px; /* >=16px để iOS không tự zoom */
+            font-family: 'Space Mono', monospace;
+            outline: none;
+        }
+        .rv-input:focus { border-color: rgba(184,159,114,0.5); }
+        .rv-label { display:block; font-family:'Space Mono',monospace; font-size:10px; letter-spacing:0.22em; text-transform:uppercase; color:#7c7870; margin-bottom:0.35rem; }
+        .star-btn { font-size: 2.1rem; line-height: 1; padding: 0.2rem 0.3rem; color: rgba(230,225,214,0.22); transition: color .2s, transform .2s; }
+        .star-btn.on { color: #b89f72; }
+        .star-btn:active { transform: scale(0.85); }
+        .chip { font-family:'Space Mono',monospace; font-size:11px; padding:0.25rem 0.6rem; border-radius:9999px; border:1px solid rgba(255,255,255,0.12); color:#7c7870; }
+        .chip.on { border-color: rgba(184,159,114,0.6); color:#b89f72; }
+        .step-btn { width:2.5rem; height:2.5rem; border-radius:0.5rem; border:1px solid rgba(255,255,255,0.15); color:#e6e1d6; font-family:'Space Mono',monospace; font-size:1.1rem; }
+        .step-btn:active { background: rgba(255,255,255,0.08); }
+        #toast { transition: opacity .35s ease; }
     </style>
 </head>
 <body class="flex flex-col justify-between items-center relative select-none">
@@ -256,16 +280,21 @@
     <!-- FOOTER -->
     <footer class="w-full max-w-md px-6 pb-6 pt-2 flex flex-col items-center z-20">
         <div class="w-full flex items-center justify-between border-t border-white/10 pt-4 text-xs font-mono tracking-[0.18em] text-muted">
-            <button onclick="undoLastAction()" id="undoBtn" class="py-2 px-3 rounded hover:text-parchment hover:bg-white/5 transition-all disabled:opacity-25 disabled:pointer-events-none">
-                ↺ HOÀN TÁC
+            <button onclick="undoLastAction()" id="undoBtn" aria-label="Hoàn tác" class="py-2 px-2.5 rounded hover:text-parchment hover:bg-white/5 transition-all disabled:opacity-25 disabled:pointer-events-none">
+                ↺
             </button>
 
-            <button onclick="openModal('journalModal')" class="py-2 px-4 rounded border border-white/10 text-parchment/90 hover:border-gold/40 transition-all flex items-center gap-2">
+            <button onclick="openModal('journalModal')" class="py-2 px-2.5 rounded border border-white/10 text-parchment/90 hover:border-gold/40 transition-all flex items-center gap-1.5 text-[10px] tracking-[0.12em]">
                 <span>NHẬT KÝ</span>
                 <span id="logCountBadge" class="text-[10px] px-1.5 py-0.5 bg-white/10 rounded-full text-gold">0</span>
             </button>
 
-            <button onclick="openModal('resetModal')" class="py-2 px-3 rounded hover:text-red-300/80 hover:bg-white/5 transition-all">
+            <button onclick="openModal('badgesModal')" class="py-2 px-2.5 rounded border border-white/10 text-parchment/90 hover:border-gold/40 transition-all flex items-center gap-1.5 text-[10px] tracking-[0.12em]">
+                <span>HUY HIỆU</span>
+                <span id="badgeCountBadge" class="text-[10px] px-1.5 py-0.5 bg-white/10 rounded-full text-gold">0</span>
+            </button>
+
+            <button onclick="openModal('resetModal')" class="py-2 px-2.5 rounded text-[10px] tracking-[0.12em] hover:text-red-300/80 hover:bg-white/5 transition-all">
                 ĐẶT LẠI
             </button>
         </div>
@@ -277,7 +306,7 @@
             <div class="flex justify-between items-center border-b border-white/10 pb-3 mb-4">
                 <div>
                     <h2 class="text-xl font-normal tracking-widest uppercase text-parchment">Nhật ký</h2>
-                    <p class="font-mono text-[10px] text-muted tracking-wider">Mỗi lần ghi kèm ngày giờ</p>
+                    <p class="font-mono text-[10px] text-muted tracking-wider">Chạm vào một dòng để đánh giá / sửa</p>
                 </div>
                 <button onclick="closeModal('journalModal')" class="text-muted hover:text-parchment p-2 font-mono text-sm" aria-label="Đóng">✕</button>
             </div>
@@ -333,6 +362,27 @@
             </button>
         </div>
     </div>
+
+    <!-- MODAL 4: ĐÁNH GIÁ -->
+    <div id="reviewModal" data-modal class="fixed inset-0 z-40 hidden items-center justify-center bg-black/80 backdrop-blur-md p-4 opacity-0 transition-opacity duration-300">
+        <div class="w-full max-w-sm bg-[#0e0e12] border border-white/15 rounded-2xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto custom-scroll">
+            <div id="reviewBody"></div>
+        </div>
+    </div>
+
+    <!-- MODAL 5: HUY HIỆU -->
+    <div id="badgesModal" data-modal class="fixed inset-0 z-40 hidden items-center justify-center bg-black/80 backdrop-blur-md p-4 opacity-0 transition-opacity duration-300">
+        <div class="w-full max-w-sm bg-[#0e0e12] border border-white/15 rounded-2xl p-5 shadow-2xl max-h-[90vh] flex flex-col">
+            <div class="flex justify-between items-center border-b border-white/10 pb-3 mb-4">
+                <h2 class="text-xl font-normal tracking-widest uppercase text-parchment">Huy hiệu</h2>
+                <button onclick="closeModal('badgesModal')" class="text-muted hover:text-parchment p-2 font-mono text-sm" aria-label="Đóng">✕</button>
+            </div>
+            <div id="badgesBody" class="flex-1 overflow-y-auto custom-scroll pr-1"></div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-24 z-[60] max-w-[90vw] px-4 py-3 rounded-xl bg-[#0e0e12] border border-gold/50 text-center font-mono text-[11px] tracking-wider text-gold opacity-0 pointer-events-none"></div>
 
     <script>
         // --- DỮ LIỆU TRIẾT HỌC ---
@@ -399,7 +449,8 @@
             if (!Array.isArray(state.history)) state.history = [];
             state.history = state.history
                 .filter(h => h && typeof h.timestamp === 'string' && !isNaN(new Date(h.timestamp)))
-                .slice(0, INITIAL_COUNT);
+                .slice(0, INITIAL_COUNT)
+                .map(h => ({ ...h, review: cleanReview(h.review) }));
             state.remaining = INITIAL_COUNT - state.history.length;
             state.soundEnabled = state.soundEnabled !== false;
             const qi = Number.isInteger(state.quoteIndex) ? state.quoteIndex : 0;
@@ -479,6 +530,7 @@
 
             state.remaining = Math.max(0, state.remaining - 1);
 
+            const eventsBefore = snapshotEvents();
             state.history.unshift({
                 number: INITIAL_COUNT - state.remaining,
                 remainingAfter: state.remaining,
@@ -490,6 +542,9 @@
             playExistentialTone(state.remaining);
             saveState();
             updateUI(true);
+
+            const newTs = state.history[0].timestamp;
+            setTimeout(() => openReview(newTs, eventsBefore), 450);
         }
 
         function createRippleEffect(container) {
@@ -551,6 +606,7 @@
 
             updateSoundUI();
             renderJournalList();
+            renderBadgeCount();
         }
 
         function showZeroCompletionQuote() {
@@ -577,6 +633,338 @@
             closeModal('resetModal');
         }
 
+        // --- ĐÁNH GIÁ & HUY HIỆU ---
+        // ==REVIEW-START
+        const POSITION_PRESETS = ['Nam trên', 'Nữ trên', 'Từ phía sau', 'Nằm nghiêng', 'Đứng', 'Ngồi'];
+        const LOCATION_PRESETS = ['Phòng ngủ', 'Phòng khách', 'Phòng tắm', 'Bếp', 'Khách sạn', 'Xe', 'Ngoài trời'];
+
+        const norm = (v) => String(v == null ? '' : v).trim().replace(/\s+/g, ' ');
+        const keyOf = (v) => norm(v).toLocaleLowerCase('vi');
+        const esc = (v) => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+        function isEmptyReview(r) {
+            return !r.rating && !r.position && !r.location && !r.duration && !r.orgasms && !String(r.note || '').trim();
+        }
+
+        function cleanReview(r) {
+            if (!r || typeof r !== 'object') return undefined;
+            const int = (v, max) => {
+                const n = Math.round(Number(v));
+                return Number.isFinite(n) ? Math.min(max, Math.max(0, n)) : 0;
+            };
+            const c = {
+                rating: int(r.rating, 5),
+                position: norm(r.position).slice(0, 40),
+                location: norm(r.location).slice(0, 40),
+                duration: int(r.duration, 999),
+                orgasms: int(r.orgasms, 99),
+                note: String(r.note || '').slice(0, 500)
+            };
+            return isEmptyReview(c) ? undefined : c;
+        }
+
+        // Định nghĩa huy hiệu: mở khi stats[key] >= target
+        const BADGE_DEFS = [];
+        (function () {
+            const add = (group, key, targets, title, desc) => targets.forEach(n =>
+                BADGE_DEFS.push({ id: key + n, group, key, target: n, title: title(n), desc: desc(n) }));
+            add('Số lần', 'count', [1, 10, 25, 50, 100, 182, 250, 365],
+                n => n === 1 ? 'Lần đầu' : `${n} lần`, n => n === 1 ? 'Ghi lần đầu tiên' : `Ghi đủ ${n} lần`);
+            add('Vị trí', 'positions', [3, 5, 10, 20],
+                n => `${n} vị trí`, n => `Thử ${n} vị trí khác nhau`);
+            add('Địa điểm', 'locations', [2, 3, 5, 10],
+                n => `${n} địa điểm`, n => `Ở ${n} địa điểm khác nhau`);
+            add('Thời gian', 'bestDur', [15, 30, 60, 90],
+                n => `${n} phút`, n => `Một lần kéo dài từ ${n} phút`);
+            add('Cực khoái', 'bestOrg', [2, 3, 5],
+                n => `${n} lần trong một lần`, n => `Đạt ${n} lần cực khoái trong một lần ghi`);
+            add('Cực khoái', 'totalOrg', [10, 50, 100],
+                n => `Tổng ${n} lần`, n => `Cộng dồn ${n} lần cực khoái`);
+            add('Đánh giá', 'five', [1, 10, 25],
+                n => n === 1 ? '5 sao đầu tiên' : `${n} lần 5 sao`, n => n === 1 ? 'Cho 5 sao lần đầu' : `Cho 5 sao ${n} lần`);
+            add('Đánh giá', 'rated', [10, 50, 100],
+                n => `Đánh giá ${n} lần`, n => `Đánh giá ${n} lần ghi`);
+            add('Chuỗi ngày', 'streak', [3, 7, 14, 30],
+                n => `${n} ngày liên tiếp`, n => `Ghi mỗi ngày trong ${n} ngày liên tiếp`);
+            add('Kỷ lục', 'recDur', [1, 3],
+                n => n === 1 ? 'Phá kỷ lục thời gian' : `Phá kỷ lục thời gian ×${n}`,
+                n => n === 1 ? 'Vượt kỷ lục thời gian của chính mình' : `Phá kỷ lục thời gian ${n} lần`);
+            add('Kỷ lục', 'recOrg', [1, 3],
+                n => n === 1 ? 'Phá kỷ lục cực khoái' : `Phá kỷ lục cực khoái ×${n}`,
+                n => n === 1 ? 'Vượt kỷ lục cực khoái của chính mình' : `Phá kỷ lục cực khoái ${n} lần`);
+        })();
+
+        function localDayKey(iso) {
+            const d = new Date(iso);
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+
+        function maxStreak(days) {
+            const arr = [...days].map(k => {
+                const [y, m, d] = k.split('-').map(Number);
+                return Date.UTC(y, m - 1, d) / 86400000;
+            }).sort((a, b) => a - b);
+            let best = 0, run = 0, prev = null;
+            arr.forEach(n => {
+                run = (prev !== null && n === prev + 1) ? run + 1 : 1;
+                best = Math.max(best, run);
+                prev = n;
+            });
+            return best;
+        }
+
+        const EMPTY_STATS = { count: 0, positions: 0, locations: 0, bestDur: 0, bestOrg: 0, totalOrg: 0, five: 0, rated: 0, streak: 0, recDur: 0, recOrg: 0, ratingSum: 0 };
+
+        // Duyệt nhật ký theo thứ tự thời gian, tính sự kiện của từng lần + huy hiệu
+        function computeAchievements(history) {
+            const chrono = [...history].reverse();
+            const posSeen = new Map(), locSeen = new Map(), days = new Set();
+            const posCount = new Map(), locCount = new Map();
+            const events = {}, unlocked = {};
+            let st = { ...EMPTY_STATS };
+
+            chrono.forEach((h, i) => {
+                const ev = [];
+                const r = h.review || {};
+                const p = norm(r.position), l = norm(r.location);
+
+                if (p) {
+                    const k = keyOf(p);
+                    if (!posSeen.has(k)) { posSeen.set(k, p); ev.push({ t: 'position', text: `Vị trí mới: ${p}` }); }
+                    posCount.set(k, (posCount.get(k) || 0) + 1);
+                }
+                if (l) {
+                    const k = keyOf(l);
+                    if (!locSeen.has(k)) { locSeen.set(k, l); ev.push({ t: 'location', text: `Địa điểm mới: ${l}` }); }
+                    locCount.set(k, (locCount.get(k) || 0) + 1);
+                }
+                if (r.duration > 0) {
+                    if (st.bestDur > 0 && r.duration > st.bestDur) {
+                        st.recDur++;
+                        ev.push({ t: 'duration', text: `Kỷ lục thời gian: ${r.duration} phút` });
+                    }
+                    st.bestDur = Math.max(st.bestDur, r.duration);
+                }
+                if (r.orgasms > 0) {
+                    if (st.bestOrg > 0 && r.orgasms > st.bestOrg) {
+                        st.recOrg++;
+                        ev.push({ t: 'orgasm', text: `Kỷ lục cực khoái: ${r.orgasms} lần` });
+                    }
+                    st.bestOrg = Math.max(st.bestOrg, r.orgasms);
+                    st.totalOrg += r.orgasms;
+                }
+                if (r.rating > 0) {
+                    st.rated++;
+                    st.ratingSum += r.rating;
+                    if (r.rating === 5) st.five++;
+                }
+                days.add(localDayKey(h.timestamp));
+
+                st.count = i + 1;
+                st.positions = posSeen.size;
+                st.locations = locSeen.size;
+                st.streak = maxStreak(days);
+
+                BADGE_DEFS.forEach(b => {
+                    if (!unlocked[b.id] && st[b.key] >= b.target) {
+                        unlocked[b.id] = h.timestamp;
+                        ev.push({ t: 'badge', id: b.id, text: `Huy hiệu: ${b.title}` });
+                    }
+                });
+                events[h.timestamp] = ev;
+            });
+
+            const toList = (seen, count) => [...seen.entries()]
+                .map(([k, label]) => ({ label, n: count.get(k) || 0 }))
+                .sort((a, b) => b.n - a.n);
+
+            return { events, unlocked, stats: st, positions: toList(posSeen, posCount), locations: toList(locSeen, locCount) };
+        }
+
+        function eventKey(ev) { return ev.t + '|' + (ev.id || ev.text); }
+
+        function snapshotEvents() {
+            const a = computeAchievements(state.history);
+            return Object.values(a.events).flat().map(eventKey);
+        }
+        // ==REVIEW-END
+
+        // --- FORM ĐÁNH GIÁ ---
+        let reviewTs = null;
+        let reviewSnap = null;
+
+        function entryByTs(ts) { return state.history.find(h => h.timestamp === ts); }
+
+        function openReview(ts, snap) {
+            if (!entryByTs(ts)) return;
+            reviewTs = ts;
+            reviewSnap = snap || snapshotEvents();
+            renderReviewForm();
+            openModal('reviewModal');
+        }
+
+        function getReview(e) {
+            if (!e.review) e.review = { rating: 0, position: '', location: '', duration: 0, orgasms: 0, note: '' };
+            return e.review;
+        }
+
+        function chipRow(field, presets, used, current) {
+            const seen = new Set();
+            const items = [];
+            used.forEach(u => { const k = keyOf(u.label); if (!seen.has(k)) { seen.add(k); items.push(u.label); } });
+            presets.forEach(pr => { const k = keyOf(pr); if (!seen.has(k)) { seen.add(k); items.push(pr); } });
+            return items.slice(0, 14).map(v =>
+                `<button type="button" class="chip ${keyOf(v) === keyOf(current) ? 'on' : ''}" data-chip="${field}" data-value="${esc(v)}">${esc(v)}</button>`
+            ).join('');
+        }
+
+        function renderReviewForm() {
+            const e = entryByTs(reviewTs);
+            if (!e) return;
+            const r = e.review || {};
+            const ach = computeAchievements(state.history);
+            const d = new Date(e.timestamp);
+            const dateStr = d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' · ' +
+                d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+            const rating = r.rating || 0;
+
+            document.getElementById('reviewBody').innerHTML = `
+                <div class="flex justify-between items-start border-b border-white/10 pb-3 mb-4">
+                    <div>
+                        <h2 class="text-xl font-normal tracking-widest uppercase text-parchment">Đánh giá lần #${Number(e.number) || 0}</h2>
+                        <p class="font-mono text-[10px] text-muted tracking-wider">${dateStr}</p>
+                    </div>
+                    <button type="button" data-act="close" class="text-muted hover:text-parchment p-2 font-mono text-sm" aria-label="Đóng">✕</button>
+                </div>
+
+                <div class="flex justify-center mb-5" id="rvStars">
+                    ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="star-btn ${n <= rating ? 'on' : ''}" data-star="${n}" aria-label="${n} sao">★</button>`).join('')}
+                </div>
+
+                <div class="mb-4">
+                    <label class="rv-label" for="rvPosition">Vị trí</label>
+                    <input id="rvPosition" data-rv="position" class="rv-input" maxlength="40" autocomplete="off" value="${esc(r.position || '')}" placeholder="Chọn hoặc nhập">
+                    <div class="flex flex-wrap gap-1.5 mt-2">${chipRow('position', POSITION_PRESETS, ach.positions, r.position)}</div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="rv-label" for="rvLocation">Địa điểm</label>
+                    <input id="rvLocation" data-rv="location" class="rv-input" maxlength="40" autocomplete="off" value="${esc(r.location || '')}" placeholder="Chọn hoặc nhập">
+                    <div class="flex flex-wrap gap-1.5 mt-2">${chipRow('location', LOCATION_PRESETS, ach.locations, r.location)}</div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div>
+                        <label class="rv-label" for="rvDuration">Thời gian (phút)</label>
+                        <input id="rvDuration" data-rv="duration" type="number" inputmode="numeric" min="0" max="999" class="rv-input" value="${r.duration || ''}" placeholder="0">
+                    </div>
+                    <div>
+                        <span class="rv-label">Cực khoái</span>
+                        <div class="flex items-center justify-between gap-2">
+                            <button type="button" class="step-btn" data-orgasm="-1" aria-label="Bớt">−</button>
+                            <span id="rvOrgasms" class="font-mono text-lg text-parchment">${r.orgasms || 0}</span>
+                            <button type="button" class="step-btn" data-orgasm="1" aria-label="Thêm">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-5">
+                    <label class="rv-label" for="rvNote">Ghi chú</label>
+                    <textarea id="rvNote" data-rv="note" rows="3" maxlength="500" class="rv-input resize-none" placeholder="Không bắt buộc">${esc(r.note || '')}</textarea>
+                </div>
+
+                <button type="button" data-act="close" class="w-full py-2.5 font-mono text-xs tracking-widest uppercase rounded-lg border border-gold/40 text-gold">Xong</button>
+                <p class="text-center font-mono text-[10px] text-muted mt-2">Tự lưu khi nhập. Có thể sửa lại trong Nhật ký.</p>
+            `;
+        }
+
+        function setReviewField(field, value) {
+            const e = entryByTs(reviewTs);
+            if (!e) return;
+            const r = getReview(e);
+            if (field === 'duration') r.duration = Math.min(999, Math.max(0, parseInt(value, 10) || 0));
+            else if (field === 'note') r.note = String(value).slice(0, 500);
+            else r[field] = String(value).slice(0, 40);
+            saveState();
+        }
+
+        function onReviewClosed() {
+            if (reviewTs === null) return;
+            const e = entryByTs(reviewTs);
+            if (e) e.review = cleanReview(e.review);
+            saveState();
+            const before = new Set(reviewSnap || []);
+            const a = computeAchievements(state.history);
+            const fresh = Object.values(a.events).flat().filter(ev => !before.has(eventKey(ev)));
+            reviewTs = null;
+            reviewSnap = null;
+            renderJournalList();
+            renderBadgeCount();
+            if (fresh.length) showToast(fresh);
+        }
+
+        (function bindReviewModal() {
+            const modal = document.getElementById('reviewModal');
+            modal.addEventListener('click', (ev) => {
+                const t = ev.target.closest('button');
+                if (!t || reviewTs === null) return;
+                const e = entryByTs(reviewTs);
+                if (!e) return;
+
+                if (t.dataset.act === 'close') { closeModal('reviewModal'); return; }
+
+                if (t.dataset.star) {
+                    const r = getReview(e);
+                    const n = Number(t.dataset.star);
+                    r.rating = r.rating === n ? 0 : n;
+                    document.querySelectorAll('#rvStars .star-btn').forEach(b =>
+                        b.classList.toggle('on', Number(b.dataset.star) <= r.rating));
+                    saveState();
+                    return;
+                }
+
+                if (t.dataset.chip) {
+                    const field = t.dataset.chip;
+                    const input = document.getElementById(field === 'position' ? 'rvPosition' : 'rvLocation');
+                    const same = keyOf(input.value) === keyOf(t.dataset.value);
+                    input.value = same ? '' : t.dataset.value;
+                    setReviewField(field, input.value);
+                    t.parentElement.querySelectorAll('.chip').forEach(c =>
+                        c.classList.toggle('on', !same && c === t));
+                    return;
+                }
+
+                if (t.dataset.orgasm) {
+                    const r = getReview(e);
+                    r.orgasms = Math.min(99, Math.max(0, (r.orgasms || 0) + Number(t.dataset.orgasm)));
+                    document.getElementById('rvOrgasms').textContent = r.orgasms;
+                    saveState();
+                }
+            });
+
+            modal.addEventListener('input', (ev) => {
+                const f = ev.target.dataset && ev.target.dataset.rv;
+                if (!f) return;
+                setReviewField(f, ev.target.value);
+                if (f === 'position' || f === 'location') {
+                    ev.target.parentElement.querySelectorAll('.chip').forEach(c =>
+                        c.classList.toggle('on', keyOf(c.dataset.value) === keyOf(ev.target.value)));
+                }
+            });
+        })();
+
+        // --- TOAST ---
+        let toastTimer = null;
+        function showToast(events) {
+            const el = document.getElementById('toast');
+            const items = events.slice(0, 5);
+            el.innerHTML = items.map(ev => `<div class="py-0.5">◆ ${esc(ev.text)}</div>`).join('') +
+                (events.length > items.length ? `<div class="py-0.5 text-muted">+${events.length - items.length} nữa</div>` : '');
+            el.style.opacity = '1';
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 4500);
+        }
+
         // --- NHẬT KÝ ---
         function renderJournalList() {
             const listEl = document.getElementById('journalList');
@@ -596,26 +984,121 @@
             const firstItem = state.history[state.history.length - 1];
             firstEncounterEl.textContent = `Khởi nguyên: ${new Date(firstItem.timestamp).toLocaleDateString('vi-VN')}`;
 
+            const ach = computeAchievements(state.history);
+
             listEl.innerHTML = state.history.map((item) => {
                 const dateObj = new Date(item.timestamp);
                 const dateStr = dateObj.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
                 const timeStr = dateObj.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
                 const num = Number(item.number) || 0;
-                const rem = Number(item.remainingAfter) || 0;
+                const r = item.review || {};
+
+                const stars = r.rating
+                    ? `<span class="text-gold text-sm tracking-tight">${'★'.repeat(r.rating)}<span class="text-white/15">${'★'.repeat(5 - r.rating)}</span></span>`
+                    : `<span class="font-mono text-[10px] text-muted/70">Chưa đánh giá</span>`;
+
+                const tags = [];
+                if (r.position) tags.push(esc(r.position));
+                if (r.location) tags.push(esc(r.location));
+                if (r.duration) tags.push(`${r.duration} phút`);
+                if (r.orgasms) tags.push(`${r.orgasms} lần cực khoái`);
+
+                const evs = (ach.events[item.timestamp] || [])
+                    .map(e => `<div class="font-mono text-[10px] text-gold/90">◆ ${esc(e.text)}</div>`).join('');
 
                 return `
-                    <div class="flex items-center justify-between py-2.5 px-3 rounded-lg bg-white/[0.03] border border-white/[0.06]">
-                        <div class="flex items-center gap-3">
-                            <span class="font-mono text-xs text-gold">#${num}</span>
-                            <div>
-                                <div class="text-sm text-parchment">Lần ân ái thứ ${num}</div>
-                                <div class="font-mono text-[10px] text-muted">${dateStr} · ${timeStr}</div>
+                    <div data-ts="${esc(item.timestamp)}" role="button" tabindex="0" class="journal-item cursor-pointer py-2.5 px-3 rounded-lg bg-white/[0.03] border border-white/[0.06] active:bg-white/[0.07]">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-3">
+                                <span class="font-mono text-xs text-gold">#${num}</span>
+                                <div>
+                                    <div class="text-sm text-parchment">Lần ân ái thứ ${num}</div>
+                                    <div class="font-mono text-[10px] text-muted">${dateStr} · ${timeStr}</div>
+                                </div>
                             </div>
+                            ${stars}
                         </div>
-                        <div class="font-mono text-xs text-muted">Còn ${rem}</div>
+                        ${tags.length ? `<div class="font-mono text-[10px] text-parchment/70 mt-1.5">${tags.join(' · ')}</div>` : ''}
+                        ${r.note ? `<div class="text-sm italic text-parchment/60 mt-1 line-clamp-2">${esc(r.note)}</div>` : ''}
+                        ${evs ? `<div class="mt-1.5 space-y-0.5">${evs}</div>` : ''}
                     </div>
                 `;
             }).join('');
+        }
+
+        document.getElementById('journalList').addEventListener('click', (ev) => {
+            const item = ev.target.closest('.journal-item');
+            if (item) openReview(item.dataset.ts);
+        });
+
+        // --- HUY HIỆU ---
+        function renderBadgeCount() {
+            const a = computeAchievements(state.history);
+            document.getElementById('badgeCountBadge').textContent = Object.keys(a.unlocked).length;
+        }
+
+        function renderBadges() {
+            const a = computeAchievements(state.history);
+            const st = a.stats;
+            const avg = st.rated ? (st.ratingSum / st.rated).toFixed(1) : '–';
+            const total = BADGE_DEFS.length;
+            const got = Object.keys(a.unlocked).length;
+
+            const stat = (label, value) => `
+                <div class="rounded-lg bg-white/[0.03] border border-white/[0.06] px-3 py-2">
+                    <div class="font-mono text-[9px] tracking-[0.18em] uppercase text-muted">${label}</div>
+                    <div class="text-lg text-parchment">${value}</div>
+                </div>`;
+
+            const groups = [...new Set(BADGE_DEFS.map(b => b.group))];
+            const groupHtml = groups.map(g => {
+                const cards = BADGE_DEFS.filter(b => b.group === g).map(b => {
+                    const ts = a.unlocked[b.id];
+                    if (ts) {
+                        return `
+                            <div class="rounded-lg border border-gold/50 bg-gold/[0.06] px-3 py-2">
+                                <div class="text-sm text-gold">${esc(b.title)}</div>
+                                <div class="font-mono text-[9px] text-muted">${esc(b.desc)}</div>
+                                <div class="font-mono text-[9px] text-gold/70 mt-0.5">${new Date(ts).toLocaleDateString('vi-VN')}</div>
+                            </div>`;
+                    }
+                    const cur = Math.min(st[b.key] || 0, b.target);
+                    return `
+                        <div class="rounded-lg border border-white/[0.08] px-3 py-2 opacity-50">
+                            <div class="text-sm text-parchment/70">${esc(b.title)}</div>
+                            <div class="font-mono text-[9px] text-muted">${esc(b.desc)}</div>
+                            <div class="font-mono text-[9px] text-muted mt-0.5">${cur}/${b.target}</div>
+                        </div>`;
+                }).join('');
+                return `
+                    <div class="mb-4">
+                        <div class="font-mono text-[10px] tracking-[0.22em] uppercase text-muted mb-2">${esc(g)}</div>
+                        <div class="grid grid-cols-2 gap-2">${cards}</div>
+                    </div>`;
+            }).join('');
+
+            const collection = (label, list) => list.length ? `
+                <div class="mb-4">
+                    <div class="font-mono text-[10px] tracking-[0.22em] uppercase text-muted mb-2">${label}</div>
+                    <div class="flex flex-wrap gap-1.5">${list.map(x => `<span class="chip on">${esc(x.label)} · ${x.n}</span>`).join('')}</div>
+                </div>` : '';
+
+            document.getElementById('badgesBody').innerHTML = `
+                <div class="font-mono text-[10px] tracking-[0.22em] uppercase text-gold mb-3">Đã mở ${got}/${total}</div>
+                <div class="grid grid-cols-2 gap-2 mb-5">
+                    ${stat('Đánh giá TB', avg === '–' ? avg : avg + ' ★')}
+                    ${stat('Kỷ lục thời gian', st.bestDur ? st.bestDur + ' phút' : '–')}
+                    ${stat('Kỷ lục cực khoái', st.bestOrg ? st.bestOrg + ' lần' : '–')}
+                    ${stat('Tổng cực khoái', st.totalOrg)}
+                    ${stat('Vị trí đã thử', st.positions)}
+                    ${stat('Địa điểm', st.locations)}
+                    ${stat('Chuỗi ngày dài nhất', st.streak)}
+                    ${stat('Lần có đánh giá', st.rated)}
+                </div>
+                ${collection('Vị trí', a.positions)}
+                ${collection('Địa điểm', a.locations)}
+                ${groupHtml}
+            `;
         }
 
         // --- MODAL ---
@@ -623,6 +1106,7 @@
             const modal = document.getElementById(modalId);
             if (!modal) return;
             if (modalId === 'journalModal') renderJournalList();
+            if (modalId === 'badgesModal') renderBadges();
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             requestAnimationFrame(() => {
@@ -634,6 +1118,7 @@
         function closeModal(modalId) {
             const modal = document.getElementById(modalId);
             if (!modal) return;
+            if (modalId === 'reviewModal') onReviewClosed();
             modal.classList.remove('opacity-100');
             modal.classList.add('opacity-0');
             setTimeout(() => {
